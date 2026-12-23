@@ -62,6 +62,7 @@ body.live #ctl button{max-width:300px;padding:11px 16px;margin:4px auto 0;displa
   <button class="g" id="send" hidden>✓ Gửi bài này</button>
   <button class="n" id="again" hidden>↺ Làm lại</button>
   </div>
+  <button class="g" id="bk" hidden>← Quay lại bài làm</button>
   <a id="dl" hidden>⬇ Lưu bản này về máy</a>
 </div>
 <script>
@@ -206,7 +207,8 @@ body.live #ctl button{max-width:300px;padding:11px 16px;margin:4px auto 0;displa
       var j=TEST?await post({fn:'ping'}):VID?await sendVideo():await post({fn:'audio',a:cfg.a,q:cfg.q,mime:blob.type,sec:sec,data:await b64(blob)});
       if(j&&j.ok){
         blob=null; sent=true; sleepOk(); ['t','p','tb','bar'].forEach(function(i){ $(i).hidden=true; });
-        say(TEST?'✓ '+(VID?'Quay video':'Thu âm')+' và gửi đều hoạt động tốt trên máy này. Cô có thể đóng trang.':'✓ Đã gửi bài! Hãy đóng tab này và quay lại tab làm bài. Bài sẽ tự hiện ở câu này.');
+        say(TEST?'✓ '+(VID?'Quay video':'Thu âm')+' và gửi đều hoạt động tốt trên máy này. Cô có thể đóng trang.':cfg.b?'✓ Đã gửi bài! Bấm nút bên dưới để làm tiếp.':'✓ Đã gửi bài! Hãy đóng tab này và quay lại tab làm bài. Bài sẽ tự hiện ở câu này.');
+        if(!TEST&&cfg.b){ $('bk').hidden=false; $('bk').onclick=function(){ $('bk').disabled=true; $('bk').textContent='Đang mở lại bài…'; location.href=cfg.u+'#'+cfg.b; }; }
         return;
       }
       msg=(j&&j.message)||'Máy chủ không trả lời đúng.';
