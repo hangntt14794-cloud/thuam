@@ -23,6 +23,22 @@ button{font:inherit;font-size:17px;font-weight:600;border:0;border-radius:12px;p
 audio{width:100%;margin:8px 0}#m{min-height:22px;margin:6px 0;line-height:1.5}[hidden]{display:none!important}
 #bar{height:10px;border-radius:6px;background:#eee7d3;overflow:hidden;margin:8px 0}#bar i{display:block;height:100%;width:0;background:#1e8a5a}
 a{color:#a86b00;display:inline-block;margin:8px 0}
+/* ĐANG MỞ CAMERA: chiếm trọn màn hình, nửa trên là chữ, nửa dưới là mặt học sinh, không phải cuộn trang */
+body.live{overflow:hidden}
+body.live .c{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:#1d1a14;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+body.live #h{display:none}
+body.live #p{grid-area:1/1;height:auto;max-height:none;min-height:0;margin:0;border-radius:0;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+body.live #tb{grid-area:2/1;background:#eee7d3;padding:5px 6px;gap:5px;font-size:12px;flex-wrap:nowrap;white-space:nowrap}
+body.live #tb button{background:#fff;padding:6px 9px;font-size:13px}
+body.live #sp{width:70px!important}
+body.live #pv{grid-area:3/1;width:100%;height:100%;min-height:0;max-height:none;border-radius:0;object-fit:cover}
+body.live #ctl{grid-area:3/1;align-self:end;position:relative;z-index:2;padding:6px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff}
+body.live #ctl #t{font-size:20px;margin:0}body.live #ctl #m{font-size:13px;min-height:0;margin:2px 0}
+body.live #ctl button{max-width:300px;padding:11px 16px;margin:4px auto 0;display:block}
+@media (orientation:landscape) and (max-height:520px){
+  body.live .c{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  body.live #pv,body.live #ctl{grid-area:1/2/3/3}
+}
 </style>
 </head>
 <body>
@@ -31,12 +47,13 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
   <div id="p" hidden></div>
   <div id="tb" hidden>
     <button class="n" id="fm">A−</button><button class="n" id="fp">A+</button><button class="n" id="py">Pinyin</button>
-    <label>Chữ tự chạy <input type="range" id="sp" min="0" max="60" step="5" value="0" style="width:110px;vertical-align:middle"></label>
-    <button class="n" id="cam" hidden>🔄 Đổi camera</button>
+    <label>Chữ chạy <input type="range" id="sp" min="0" max="60" step="5" value="0" style="width:110px;vertical-align:middle"></label>
+    <button class="n" id="cam" hidden>🔄 Cam</button>
   </div>
   <video id="pv" muted playsinline autoplay hidden></video>
   <video id="rv" controls playsinline hidden></video>
   <audio id="au" controls hidden></audio>
+  <div id="ctl">
   <div id="t">0:00</div>
   <div id="m"></div>
   <div id="bar" hidden><i></i></div>
@@ -44,6 +61,7 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
   <button class="r" id="stop" hidden>⏹ Dừng</button>
   <button class="g" id="send" hidden>✓ Gửi bài này</button>
   <button class="n" id="again" hidden>↺ Làm lại</button>
+  </div>
   <a id="dl" hidden>⬇ Lưu bản này về máy</a>
 </div>
 <script>
@@ -82,6 +100,7 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
     if(!on||window.pinyinPro){ pyOn=on; draw(); return; }
     var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js'; s.onload=function(){ pyOn=true; draw(); }; s.onerror=function(){ say('Chưa tải được pinyin.'); }; document.head.appendChild(s);
   }
+  if(VID&&!TXT) TXT='(Cô chưa nhập chữ cho câu này)';
   if(TXT){ $('p').hidden=false; $('tb').hidden=false; $('py').hidden=!Array.from(TXT).some(han); draw(); if(cfg.py) setPy(true); }
   $('fm').onclick=function(){ fs=Math.max(14,fs-3); draw(); }; $('fp').onclick=function(){ fs=Math.min(48,fs+3); draw(); };
   $('py').onclick=function(){ setPy(!pyOn); };
@@ -93,7 +112,7 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
   // Giữ màn hình không tự tắt (máy nào không hỗ trợ thì bỏ qua)
   function awake(){ try{ if(!wl) navigator.wakeLock.request('screen').then(function(w){ wl=w; }).catch(function(){}); }catch(e){} }
   function sleepOk(){ if(wl){ try{ wl.release(); }catch(e){} wl=null; } }
-  function off(){ clearInterval(tick); clearInterval(cd); if(stream) stream.getTracks().forEach(function(t){ t.onended=null; t.stop(); }); stream=null; $('pv').srcObject=null; $('pv').hidden=true; $('cam').hidden=true; }
+  function off(){ clearInterval(tick); clearInterval(cd); if(stream) stream.getTracks().forEach(function(t){ t.onended=null; t.stop(); }); stream=null; $('pv').srcObject=null; $('pv').hidden=true; $('cam').hidden=true; document.body.className=''; }
   function fail(e){
     var n=(e&&e.name)||'', d=VID?'camera/micro':'micro';
     say((n==='NotAllowedError'||n==='SecurityError') ? 'Chưa được phép dùng '+d+'. Hãy bấm "Cho phép" khi trình duyệt hỏi. Nếu không thấy hỏi: mở bài bằng Safari/Chrome (không mở trong Zalo), rồi tải lại trang này.'
@@ -108,7 +127,7 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
     var c={audio:{echoCancellation:true,noiseSuppression:true}};
     if(VID) c.video={facingMode:face,width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}};
     stream=await navigator.mediaDevices.getUserMedia(c); awake();
-    if(VID){ var v=$('pv'); v.srcObject=stream; v.className=face==='user'?'mir':''; v.hidden=false; v.play().catch(function(){}); $('cam').hidden=false; $('tb').hidden=false; }
+    if(VID){ var v=$('pv'); v.srcObject=stream; v.className=face==='user'?'mir':''; v.hidden=false; v.play().catch(function(){}); $('cam').hidden=false; $('tb').hidden=false; document.body.className='live'; window.scrollTo(0,0); }
   }
   function record(){
     var list=VID?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'];
@@ -125,7 +144,7 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
       $('dl').href=url; $('dl').download='bai-noi.'+(/mp4/.test(blob.type)?(VID?'mp4':'m4a'):'webm');
       say((VID?'Xem':'Nghe')+' lại, nếu ổn thì bấm Gửi. ('+(blob.size/1048576).toFixed(1)+' MB)'); $('t').textContent=fmt(sec); show(['send','again','dl']);
     };
-    rec.start(1000); t0=Date.now(); $('cam').hidden=true; $('p').scrollTop=0; sy=0; say('🔴 Đang '+(VID?'quay':'thu')+'… Đừng khoá máy hay chuyển sang ứng dụng khác.'); show(['stop']);
+    rec.start(1000); t0=Date.now(); $('cam').hidden=true; $('p').scrollTop=0; sy=0; say(VID?'🔴 Đang quay… Đừng khoá máy.':'🔴 Đang thu… Đừng khoá máy hay chuyển sang ứng dụng khác.'); show(['stop']);
     // Micro/camera bị ngắt (có cuộc gọi…): giữ lại phần đã thu
     stream.getTracks().forEach(function(t){ t.onended=function(){ if(rec&&rec.state!=='inactive') rec.stop(); }; });
     var last=Date.now();
@@ -138,7 +157,7 @@ a{color:#a86b00;display:inline-block;margin:8px 0}
   $('start').onclick=async function(){
     try{
       if(!VID){ show([]); say('Đang mở micro…'); await open(); record(); return; }
-      if(!ready){ show([]); say('Đang mở camera…'); $('t').textContent='0:00'; await open(); ready=true; $('start').textContent='🔴 Bắt đầu quay'; say('Chỉnh khung hình, cỡ chữ và tốc độ chữ chạy, rồi bấm quay.'); show(['start']); return; }
+      if(!ready){ show([]); say('Đang mở camera…'); $('t').textContent='0:00'; await open(); ready=true; $('start').textContent='🔴 Bắt đầu quay'; say('Chỉnh cỡ chữ và tốc độ chữ chạy, rồi bấm quay.'); show(['start']); return; }
       show([]); $('cam').hidden=true; var n=3; say('Chuẩn bị… '+n);
       cd=setInterval(function(){ n--; if(n>0){ say('Chuẩn bị… '+n); return; } clearInterval(cd); try{ record(); }catch(e){ fail(e); } },1000);
     }catch(e){ fail(e); }
